@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  password      String?
+  image         String?
+  role          String    @default("member")
+  teamSize      String?
+  useCase       String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  meetings      Meeting[]
+  templates     Template[]
+  comments      Comment[]
+  apiKeys       ApiKey[]
+}
+
+model Meeting {
+  id              String   @id @default(cuid())
+  title           String
+  type            String?
+  status          String   @default("pending")
+  rawTranscript   String
+  duration        Int?
+  shareToken      String?  @unique
+  isPublic        Boolean  @default(false)
+  templateId      String?
+  efficiencyScore Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  summary         MeetingSummary?
+  speakers        Speaker[]
+  decisions       Decision[]
+  actionItems     ActionItem[]
+}
+
+model MeetingSummary {
+  id               String  @id @default(cuid())
+  tldr             String
+  executiveBullets String
+  fullSummary      String
+  meetingType      String?
+  tags             String?
+
+  meetingId        String  @unique
+  meeting          Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+}
+
+model Speaker {
+  id              String  @id @default(cuid())
+  name            String
+  inferredRole    String?
+  topicsOwned     String?
+  speakingTimePct Float?
+
+  meetingId       String
+  meeting         Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+}
+
+model Decision {
+  id        String  @id @default(cuid())
+  decision  String
+  madeBy    String?
+  rationale String?
+  timestamp String?
+
+  meetingId String
+  meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+}
+
+model ActionItem {
+  id         String   @id @default(cuid())
+  task       String
+  assignedTo String?
+  dueDate    String?
+  priority   String   @default("medium")
+  context    String?
+  status     String   @default("todo")
+  createdAt  DateTime @default(now())
+
+  meetingId  String
+  meeting    Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  comments   Comment[]
+}
+
+model Comment {
+  id           String     @id @default(cuid())
+  text         String
+  createdAt    DateTime   @default(now())
+
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  actionItemId String
+  actionItem   ActionItem @relation(fields: [actionItemId], references: [id], onDelete: Cascade)
+}
+
+model Template {
+  id                   String  @id @default(cuid())
+  name                 String
+  description          String?
+  category             String?
+  systemPromptOverrides String?
+  isDefault            Boolean @default(false)
+
+  userId               String?
+  user                 User?   @relation(fields: [userId], references: [id])
+}
+
+model ApiKey {
+  id        String   @id @default(cuid())
+  name      String
+  key       String   @unique
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
